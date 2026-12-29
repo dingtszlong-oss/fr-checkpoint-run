@@ -101,7 +101,7 @@
     if(error){const r=await withTimeout(window.frSupabase.auth.signUp({email:phoneEmail(phone),password}),'建立帳戶');if(r.error)throw r.error;data=r.data;if(!data.session)throw new Error('帳戶已建立但未能登入，請再試。')}
     const user=data.user||(await window.frSupabase.auth.getUser()).data.user;
     msg('createMsg','帳戶已登入，正在儲存主辦者資料…');const {error:pe}=await withTimeout(window.frSupabase.from('profiles').upsert({id:user.id,display_name:name||'參加者',phone,emergency_name:emName||'未填',emergency_phone:emPhone||'未填'}),'儲存資料');
-    if(pe)throw pe; return user;
+    if(pe)throw pe;msg('accountMsg','已登入：'+phone+'。需要切換帳戶時可登出。');return user;
   }
 
   window.frCreateEventBackend=async function(){
@@ -131,7 +131,7 @@
     const lat=parseFloat(document.getElementById('cpLat').value),lon=parseFloat(document.getElementById('cpLon').value);
     if(!document.getElementById('cpName').value.trim()||Number.isNaN(lat)||Number.isNaN(lon))throw new Error('請填檢查點名稱，並點按地圖選擇位置。');
     const {error}=await window.frSupabase.from('checkpoints').insert({event_id:window.frCurrentEvent.id,name:document.getElementById('cpName').value.trim(),latitude:lat,longitude:lon,location_note:document.getElementById('cpNote').value.trim(),photo_url:document.getElementById('cpPhoto').value.trim()||null,qr_token:token(),backup_code:rand(6)});
-    if(error)throw error;msg('cpMsg','檢查點已加入：'+document.getElementById('cpName').value.trim());await loadHostCheckpoints();await loadRaceData();
+    if(error)throw error;msg('cpMsg','檢查點已加入：'+document.getElementById('cpName').value.trim());await new Promise(r=>setTimeout(r,500));await loadHostCheckpoints();await loadRaceData();
   };
   // Wrap addCheckpoint errors into UI
   const rawAdd=window.addCheckpoint;window.addCheckpoint=async()=>{try{await rawAdd()}catch(e){msg('cpMsg',e.message)}};
@@ -151,7 +151,7 @@
     for(let i=0;i<list.length;i++){const cp=list[i];if(i)doc.addPage();
       doc.setFontSize(24);doc.text('FR Checkpoint Run',105,25,{align:'center'});
       doc.setFontSize(20);doc.text(cp.name,105,42,{align:'center'});
-      const img=await QRCode.toDataURL(cp.qr_token,{width:900,margin:2});doc.addImage(img,'PNG',35,55,140,140);
+      const qr=qrcode(0,'M');qr.addData(cp.qr_token);qr.make();const canvas=document.createElement('canvas');canvas.width=canvas.height=900;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,900,900);ctx.fillStyle='#000';const n=qr.getModuleCount(),cell=900/(n+4);for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))ctx.fillRect((c+2)*cell,(r+2)*cell,Math.ceil(cell),Math.ceil(cell));const img=canvas.toDataURL('image/png');doc.addImage(img,'PNG',35,55,140,140);
       doc.setFontSize(18);doc.text('Backup code: '+cp.backup_code,105,215,{align:'center'});
       doc.setFontSize(12);doc.text(cp.location_note||'',105,230,{align:'center',maxWidth:170});
     }
@@ -221,6 +221,6 @@
     if(members?.[0]?.events){window.frCurrentEvent=members[0].events;await loadRaceData();await loadHostCheckpoints();}
   };
 
-  window.frLogout=async function(){if(window.frSupabase)await window.frSupabase.auth.signOut();window.frCurrentEvent=null;msg('accountMsg','已登出，可以用另一個電話號碼登入或建立活動。');showPage('home')};
+  window.frLogout=async function(){if(window.frSupabase)await window.frSupabase.auth.signOut();window.frCurrentEvent=null;msg('accountMsg','已登出，可以用另一個電話號碼登入或建立活動。')};
 })();
 
