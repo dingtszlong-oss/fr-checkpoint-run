@@ -1,27 +1,9 @@
 # FR Checkpoint Run 網站試行版
 
-## 已完成
-- 主頁、加入活動、建立活動、比賽、成績、我的畫面
-- 上半地圖、下半檢查點清單、固定掃碼大按鈕
-- 掃 QR Code 時才取得一次 GPS
-- 距離檢查點超過 100 米標示待主辦者審核
-- 備用數字碼
-- 退出比賽安全報到入口
-- 示範資料保存在瀏覽器 localStorage
+公開網站：https://dingtszlong-oss.github.io/fr-checkpoint-run/
 
-## 尚未完成
-- 接 Supabase 真資料和登入
-- 主辦者批准、確認開始、延長比賽和審核後台
-- 檢查點地圖點按新增和拖動微調
-- QR Code 列印 PDF
-- 免費網站托管發布
-- iPhone／Android 真機測試相機和 GPS
+功能：電話號碼加密碼登記、主辦者建立活動、地圖點按加入檢查點、邀請碼申請與批准、掃 QR Code／備用碼時取得一次 GPS、超過 100 米待審核、主辦者審核、確認開始／延長／結束、排名、全部或分開下載 QR Code PDF、緊急求助與安全退出。
 
-## 重要取捨
-網站版不全程記錄 GPS，只在掃描時取得位置。優點是不用 App Store／Google Play 費用；代價是沒有即時安全追蹤，防作弊主要依靠檢查點位置和到達時間。
+後台：Supabase Free。前端只使用 publishable key，資料由 RLS 保護。不要把 service_role key、資料庫密碼或私人 API Key 放進此 repo。
 
-## 下一步
-1. 主人返回香港後真機測試。
-2. 接 Supabase URL 和 anon key（不要把秘密貼到聊天）。
-3. 完成主辦者後台和 QR Code PDF。
-4. 發布到免費 HTTPS 網站托管。
+真機測試仍需在 iPhone Safari 與 Android Chrome 驗證相機、GPS、網絡中斷和耗電。
