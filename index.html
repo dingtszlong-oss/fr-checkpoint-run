@@ -35,7 +35,7 @@ video{width:100%;border-radius:14px;background:#111;display:none}.hidden{display
 <section id="page-home">
  <div class="card hero"><h2>下一場活動</h2><p id="nextEvent">九龍城城市尋寶跑<br>日期和地點待負責人確認</p></div>
  <div class="grid"><button class="big primary" onclick="showPage('join')">加入活動</button><button class="big secondary" onclick="showPage('create')">建立活動</button><button class="big secondary" onclick="showPage('host');loadHostReview()">主辦者審核</button></div>
- <div class="card"><h3>玩法</h3><p class="muted">自由順序集齊全部檢查點，掃描 QR Code 時才取得一次 GPS 位置，之後返回起點。最快完成者勝出。</p></div>
+ <div class="card"><h3>玩法</h3><p class="muted">自由順序集齊全部檢查點，掃描 QR Code 時才取得一次 GPS 位置，之後返回起點。每個檢查點第一個掃到的人分數最高，之後按主辦者設定的遞減分數減少；總分最高者勝出，同分時較快完成者排前。</p></div>
 </section>
 
 <section id="page-join" class="hidden">
@@ -45,7 +45,7 @@ video{width:100%;border-radius:14px;background:#111;display:none}.hidden{display
 <section id="page-create" class="hidden">
  <div class="card"><h2>建立活動</h2><p class="muted">先登入或登記主辦者帳戶，再建立活動和檢查點。</p>
  <label>主辦者姓名</label><input id="hostName"><label>主辦者電話</label><input id="hostPhone" inputmode="tel"><label>密碼</label><input id="hostPassword" type="password" placeholder="最少 6 個字元">
- <label>活動名稱</label><input id="eventName" value="九龍城城市尋寶跑"><label>集合地點</label><input id="eventPlace" placeholder="集合地點"><label>開始時間</label><input id="eventStart" type="datetime-local"><label>結束時間</label><input id="eventEnd" type="datetime-local">
+ <label>活動名稱</label><input id="eventName" value="九龍城城市尋寶跑"><label>集合地點</label><input id="eventPlace" placeholder="集合地點"><label>每個檢查點第一名分數</label><input id="firstPlacePoints" type="number" min="0" step="1" value="10"><label>之後每名遞減分數</label><input id="pointsDecrement" type="number" min="0" step="1" value="1"><p class="muted">例如第一名 10 分、每名遞減 1 分：第一個掃到得 10 分，第二個 9 分，第三個 8 分，最低 0 分。</p><label>開始時間</label><input id="eventStart" type="datetime-local"><label>結束時間</label><input id="eventEnd" type="datetime-local">
  <button id="createEventBtn" class="big primary" style="width:100%" onclick="frCreateEventUI()">建立活動並開放申請</button><p id="createMsg" class="notice">尚未建立活動。填好主辦者姓名、電話和密碼後，按上方按鈕。</p></div>
  <div class="card"><h3>加入檢查點</h3><p class="muted">點按地圖選擇位置，標記可拖動微調。起點／終點也請加為一個檢查點。</p><div id="hostMap" class="map"></div>
  <label>檢查點名稱</label><input id="cpName" placeholder="例如 檢查點 1"><label>位置說明</label><input id="cpNote" placeholder="例如 公園入口旁"><label>照片網址（可選）</label><input id="cpPhoto" placeholder="https://...">
@@ -70,7 +70,7 @@ video{width:100%;border-radius:14px;background:#111;display:none}.hidden{display
 </section>
 
 <section id="page-results" class="hidden">
- <div class="card"><h2>成績</h2><p class="muted">比賽結束後先公布暫定排名，主辦者審核後公布正式排名。排名只顯示完成者。</p><table><thead><tr><th>名次</th><th>姓名</th><th>完成時間</th><th>檢查點</th></tr></thead><tbody id="ranking"><tr><td colspan="4" class="muted">尚未有完成者</td></tr></tbody></table></div>
+ <div class="card"><h2>成績</h2><p class="muted">比賽結束後先公布暫定排名，主辦者審核後公布正式排名。排名只顯示完成者。</p><table><thead><tr><th>名次</th><th>姓名</th><th>總分</th><th>完成時間</th><th>檢查點</th></tr></thead><tbody id="ranking"><tr><td colspan="5" class="muted">尚未有完成者</td></tr></tbody></table></div>
 </section>
 
 <section id="page-me" class="hidden">

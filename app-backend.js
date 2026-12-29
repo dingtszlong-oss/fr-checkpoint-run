@@ -109,7 +109,7 @@
     const start=document.getElementById('eventStart').value,end=document.getElementById('eventEnd').value;
     if(!start||!end||new Date(end)<=new Date(start))throw new Error('請填正確開始和結束時間。');
     const invite='FR-'+rand(6);
-    msg('createMsg','正在建立活動…');const {data,error}=await withTimeout(window.frSupabase.from('events').insert({host_id:user.id,name:document.getElementById('eventName').value.trim(),meeting_place:document.getElementById('eventPlace').value.trim()||'待確認',scheduled_start_at:new Date(start).toISOString(),scheduled_end_at:new Date(end).toISOString(),status:'open',invite_code:invite}).select().single(),'建立活動');
+    msg('createMsg','正在建立活動…');const {data,error}=await withTimeout(window.frSupabase.from('events').insert({host_id:user.id,name:document.getElementById('eventName').value.trim(),meeting_place:document.getElementById('eventPlace').value.trim()||'待確認',scheduled_start_at:new Date(start).toISOString(),scheduled_end_at:new Date(end).toISOString(),status:'open',invite_code:invite,first_place_points:Math.max(0,parseInt(document.getElementById('firstPlacePoints').value)||0),points_decrement:Math.max(0,parseInt(document.getElementById('pointsDecrement').value)||0)}).select().single(),'建立活動');
     if(error)throw error;window.frCurrentEvent=data;
     await window.frSupabase.from('event_members').insert({event_id:data.id,user_id:user.id,role:'host',approval_status:'approved'});
     msg('createMsg',`活動已建立並開放申請。邀請碼：${invite}。請在下方加入檢查點。`);
@@ -191,14 +191,14 @@
     if(error)throw error;
     const {data:done}=await window.frSupabase.from('checkpoint_completions').select('checkpoint_id').eq('event_id',window.frCurrentEvent.id).eq('user_id',user.id).neq('review_status','rejected');
     if((done||[]).length>=checkpoints.length){await window.frSupabase.from('event_members').update({race_status:'finished',finished_at:new Date().toISOString()}).eq('event_id',window.frCurrentEvent.id).eq('user_id',user.id);}
-    return `已完成 ${cp.name} 並寫入後台`+(distance==null?'，未能取得 GPS，待主辦者審核':`，距離約 ${Math.round(distance)} 米`+(distance>100?'，待主辦者審核':''));
+    const pts=await window.frSupabase.rpc('get_my_checkpoint_points',{p_event_id:window.frCurrentEvent.id,p_checkpoint_id:cp.id});return `已完成 ${cp.name}，得 ${pts.data??0} 分並寫入後台`+(distance==null?'，未能取得 GPS，待主辦者審核':`，距離約 ${Math.round(distance)} 米`+(distance>100?'，待主辦者審核':''));
   };
 
   window.loadRanking=async function(){
-    const body=document.getElementById('ranking');if(!window.frSupabase||!window.frCurrentEvent){body.innerHTML='<tr><td colspan="4" class="muted">請先加入或建立活動。</td></tr>';return}
+    const body=document.getElementById('ranking');if(!window.frSupabase||!window.frCurrentEvent){body.innerHTML='<tr><td colspan="5" class="muted">請先加入或建立活動。</td></tr>';return}
     const {data,error}=await window.frSupabase.rpc('get_event_ranking',{p_event_id:window.frCurrentEvent.id});
-    if(error){body.innerHTML='<tr><td colspan="4" class="muted">'+esc(error.message)+'</td></tr>';return}
-    body.innerHTML=(data||[]).length?data.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.display_name)}</td><td>${esc(r.elapsed_text)}</td><td>${r.checkpoint_count}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">排名尚未公布或尚未有完成者。</td></tr>';
+    if(error){body.innerHTML='<tr><td colspan="5" class="muted">'+esc(error.message)+'</td></tr>';return}
+    body.innerHTML=(data||[]).length?data.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.display_name)}</td><td>${r.total_points??0}</td><td>${esc(r.elapsed_text)}</td><td>${r.checkpoint_count}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">排名尚未公布或尚未有完成者。</td></tr>';
   };
 
   window.frWithdrawBackend=async function(){
