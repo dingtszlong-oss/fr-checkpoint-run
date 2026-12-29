@@ -39,14 +39,14 @@ video{width:100%;border-radius:14px;background:#111;display:none}.hidden{display
 </section>
 
 <section id="page-join" class="hidden">
- <div class="card"><h2>加入活動</h2><label>邀請碼</label><input id="invite" placeholder="例如 FR-2026"><label>姓名</label><input id="name" placeholder="參加者姓名"><label>電話號碼</label><input id="phone" inputmode="tel" placeholder="電話號碼"><label>密碼</label><input id="password" type="password" autocomplete="current-password" placeholder="最少 6 個字元"><label>緊急聯絡人姓名</label><input id="emName"><label>緊急聯絡人電話</label><input id="emPhone" inputmode="tel"><button class="big primary" style="width:100%" onclick="joinEvent()">申請加入</button><p id="joinMsg" class="muted"></p></div>
+ <div class="card"><h2>加入活動</h2><label>邀請碼</label><input id="invite" placeholder="例如 FR-2026"><label>姓名</label><input id="name" placeholder="參加者姓名"><label>電話號碼</label><input id="phone" inputmode="tel" placeholder="電話號碼"><label>密碼</label><input id="password" type="password" autocomplete="current-password" placeholder="最少 6 個字元"><label>緊急聯絡人姓名</label><input id="emName"><label>緊急聯絡人電話</label><input id="emPhone" inputmode="tel"><button class="big primary" style="width:100%" onclick="frJoinEventUI()">申請加入</button><p id="joinMsg" class="muted"></p></div>
 </section>
 
 <section id="page-create" class="hidden">
  <div class="card"><h2>建立活動</h2><p class="muted">先登入或登記主辦者帳戶，再建立活動和檢查點。</p>
  <label>主辦者姓名</label><input id="hostName"><label>主辦者電話</label><input id="hostPhone" inputmode="tel"><label>密碼</label><input id="hostPassword" type="password" placeholder="最少 6 個字元">
  <label>活動名稱</label><input id="eventName" value="九龍城城市尋寶跑"><label>集合地點</label><input id="eventPlace" placeholder="集合地點"><label>開始時間</label><input id="eventStart" type="datetime-local"><label>結束時間</label><input id="eventEnd" type="datetime-local">
- <button id="createEventBtn" class="big primary" style="width:100%" onclick="createEvent()">建立活動並開放申請</button><p id="createMsg" class="notice">尚未建立活動。填好主辦者姓名、電話和密碼後，按上方按鈕。</p></div>
+ <button id="createEventBtn" class="big primary" style="width:100%" onclick="frCreateEventUI()">建立活動並開放申請</button><p id="createMsg" class="notice">尚未建立活動。填好主辦者姓名、電話和密碼後，按上方按鈕。</p></div>
  <div class="card"><h3>加入檢查點</h3><p class="muted">點按地圖選擇位置，標記可拖動微調。起點／終點也請加為一個檢查點。</p><div id="hostMap" class="map"></div>
  <label>檢查點名稱</label><input id="cpName" placeholder="例如 檢查點 1"><label>位置說明</label><input id="cpNote" placeholder="例如 公園入口旁"><label>照片網址（可選）</label><input id="cpPhoto" placeholder="https://...">
  <div class="grid"><div><label>緯度</label><input id="cpLat" inputmode="decimal"></div><div><label>經度</label><input id="cpLon" inputmode="decimal"></div></div>
@@ -105,8 +105,8 @@ function render(){
  document.getElementById('hostCheckpoints').innerHTML=checkpoints.map(cp=>`<div class="cp"><div><strong>${cp.name}</strong><div class="muted">${cp.lat}, ${cp.lon}</div></div><span class="badge">備用碼 ${cp.code}</span></div>`).join('');
 }
 setInterval(()=>{if(!state.startedAt)return;let s=Math.floor((Date.now()-state.startedAt)/1000);document.getElementById('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},500);
-async function joinEvent(){const code=document.getElementById('invite').value.trim();if(!code){document.getElementById('joinMsg').textContent='請先輸入邀請碼。';return}try{if(await frJoinEventBackend())return}catch(e){document.getElementById('joinMsg').textContent=e.message;return}document.getElementById('joinMsg').textContent='示範模式：申請已記錄，等待主辦者批准。';state.startedAt=state.startedAt||Date.now();save();setTimeout(()=>showPage('race'),700)}
-async function createEvent(){const b=document.getElementById('createEventBtn'),m=document.getElementById('createMsg');b.disabled=true;b.textContent='正在建立活動…';m.textContent='正在連接後台，請稍等。';try{await frCreateEventBackend()}catch(e){m.textContent='建立失敗：'+(e.message||e)}finally{b.disabled=false;b.textContent='建立活動並開放申請'}}
+async function frJoinEventUI(){const code=document.getElementById('invite').value.trim();if(!code){document.getElementById('joinMsg').textContent='請先輸入邀請碼。';return}try{if(await frJoinEventBackend())return}catch(e){document.getElementById('joinMsg').textContent=e.message;return}document.getElementById('joinMsg').textContent='示範模式：申請已記錄，等待主辦者批准。';state.startedAt=state.startedAt||Date.now();save();setTimeout(()=>showPage('race'),700)}
+async function frCreateEventUI(){const b=document.getElementById('createEventBtn'),m=document.getElementById('createMsg');b.disabled=true;b.textContent='正在建立活動…';m.textContent='正在連接後台，請稍等。';try{await frCreateEventBackend()}catch(e){m.textContent='建立失敗：'+(e.message||e)}finally{b.disabled=false;b.textContent='建立活動並開放申請'}}
 function distanceM(a,b,c,d){const R=6371000,p=Math.PI/180;const x=(d-b)*p*Math.cos((a+c)/2*p),y=(c-a)*p;return Math.sqrt(x*x+y*y)*R}
 async function submitCode(raw){
  const code=String(raw||'').trim();const cp=checkpoints.find(x=>x.code===code||x.id===code);
