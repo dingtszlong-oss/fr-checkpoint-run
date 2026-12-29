@@ -140,7 +140,7 @@
     const box=document.getElementById('hostCheckpoints');if(!window.frCurrentEvent){box.innerHTML='<p class="muted">建立活動後顯示檢查點。</p>';return}
     const {data,error}=await window.frSupabase.from('checkpoints').select('*').eq('event_id',window.frCurrentEvent.id).order('created_at');
     if(error){box.innerHTML='<p class="muted">'+esc(error.message)+'</p>';return}
-    window.frHostCheckpoints=data||[];
+    window.frHostCheckpoints=data||[];msg('cpMsg','目前活動檢查點已載入，可繼續加入或下載 QR PDF。');
     box.innerHTML=window.frHostCheckpoints.length?window.frHostCheckpoints.map((cp,i)=>`<div class="cp"><div><strong>${esc(cp.name)}</strong><div class="muted">${esc(cp.location_note||'')} · 備用碼 ${esc(cp.backup_code)}</div></div><span><button class="smallbtn" onclick="downloadQrPdf(${i})">QR PDF</button> <button class="smallbtn" onclick="deleteCheckpoint('${cp.id}')">刪除</button></span></div>`).join(''):'<p class="muted">尚未加入檢查點。</p>';
   };
   window.deleteCheckpoint=async function(id){if(!confirm('刪除這個檢查點？'))return;const {error}=await window.frSupabase.from('checkpoints').delete().eq('id',id);msg('cpMsg',error?error.message:'檢查點已刪除。');await loadHostCheckpoints();await loadRaceData()};
@@ -151,7 +151,7 @@
     for(let i=0;i<list.length;i++){const cp=list[i];if(i)doc.addPage();
       doc.setFontSize(24);doc.text('FR Checkpoint Run',105,25,{align:'center'});
       doc.setFontSize(20);doc.text(cp.name,105,42,{align:'center'});
-      const qr=qrcode(0,'M');qr.addData(cp.qr_token);qr.make();const canvas=document.createElement('canvas');canvas.width=canvas.height=900;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,900,900);ctx.fillStyle='#000';const n=qr.getModuleCount(),cell=900/(n+4);for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))ctx.fillRect((c+2)*cell,(r+2)*cell,Math.ceil(cell),Math.ceil(cell));const img=canvas.toDataURL('image/png');doc.addImage(img,'PNG',35,55,140,140);
+      const qr=qrcode(0,'M');qr.addData(cp.qr_token);qr.make();const canvas=document.createElement('canvas');canvas.width=canvas.height=600;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,600,600);ctx.fillStyle='#000';const n=qr.getModuleCount(),cell=600/(n+4);for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))ctx.fillRect((c+2)*cell,(r+2)*cell,Math.ceil(cell),Math.ceil(cell));const img=canvas.toDataURL('image/jpeg',0.9);doc.addImage(img,'JPEG',35,55,140,140);
       doc.setFontSize(18);doc.text('Backup code: '+cp.backup_code,105,215,{align:'center'});
       doc.setFontSize(12);doc.text(cp.location_note||'',105,230,{align:'center',maxWidth:170});
     }
