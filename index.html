@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FR Checkpoint Run</title>
+<meta name="theme-color" content="#123c69">
+<style>
+:root{--blue:#123c69;--sky:#e8f2fb;--green:#159947;--red:#d64545;--ink:#17212b;--muted:#667085;--line:#d9e2ec}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;color:var(--ink);background:#f4f7fa}
+header{background:var(--blue);color:white;padding:18px 20px 14px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.85;font-size:13px}
+main{max-width:760px;margin:auto;padding:16px 16px 96px}.card{background:white;border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 14px;box-shadow:0 2px 10px #123c6910}
+.hero{background:linear-gradient(135deg,#123c69,#1976b8);color:white}.hero h2{margin:0 0 6px;font-size:26px}.hero p{margin:0;opacity:.9}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.big{border:0;border-radius:16px;padding:22px 12px;font-size:19px;font-weight:700;cursor:pointer}
+.primary{background:var(--blue);color:white}.secondary{background:var(--sky);color:var(--blue)}.green{background:var(--green);color:white}.danger{background:#fff0f0;color:var(--red)}
+button,input,select,textarea{font:inherit}input,select,textarea{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;margin:6px 0 12px;background:white}
+label{font-weight:650;font-size:14px}.muted{color:var(--muted);font-size:14px;line-height:1.55}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.badge{display:inline-block;padding:4px 9px;border-radius:99px;background:var(--sky);color:var(--blue);font-size:12px;font-weight:700}.done{color:var(--green);font-weight:800}.warn{color:#b54708;font-weight:700}
+.cp{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.cp:last-child{border:0}
+nav{position:fixed;left:0;right:0;bottom:0;background:white;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:6}
+nav button{border:0;background:white;padding:12px 4px 14px;color:var(--muted);font-weight:700}nav button.active{color:var(--blue)}
+.scanbar{position:sticky;bottom:72px;margin-top:14px}.scanbar button{width:100%;padding:18px;border:0;border-radius:16px;font-size:20px;font-weight:800}
+video{width:100%;border-radius:14px;background:#111;display:none}.hidden{display:none!important}.timer{font-size:38px;font-weight:850;letter-spacing:.02em}
+.map{height:300px;border:0;width:100%;border-radius:14px;background:var(--sky)}table{width:100%;border-collapse:collapse}td,th{padding:11px 6px;border-bottom:1px solid var(--line);text-align:left}
+.notice{border-left:5px solid #f5a623;background:#fff8e6;padding:12px 14px;border-radius:10px;line-height:1.55}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.timer{font-size:32px}}
+</style>
+</head>
+<body>
+<header><h1>FR Checkpoint Run</h1><p>城市檢查點定向跑 · 網站試行版</p></header>
+<main>
+<section id="page-home">
+ <div class="card hero"><h2>下一場活動</h2><p id="nextEvent">九龍城城市尋寶跑<br>日期和地點待負責人確認</p></div>
+ <div class="grid"><button class="big primary" onclick="showPage('join')">加入活動</button><button class="big secondary" onclick="showPage('create')">建立活動</button><button class="big secondary" onclick="showPage('host');loadHostReview()">主辦者審核</button></div>
+ <div class="card"><h3>玩法</h3><p class="muted">自由順序集齊全部檢查點，掃描 QR Code 時才取得一次 GPS 位置，之後返回起點。最快完成者勝出。</p></div>
+</section>
+
+<section id="page-join" class="hidden">
+ <div class="card"><h2>加入活動</h2><label>邀請碼</label><input id="invite" placeholder="例如 FR-2026"><label>姓名</label><input id="name" placeholder="參加者姓名"><label>電話號碼</label><input id="phone" inputmode="tel" placeholder="電話號碼"><label>密碼</label><input id="password" type="password" autocomplete="current-password" placeholder="最少 6 個字元"><label>緊急聯絡人姓名</label><input id="emName"><label>緊急聯絡人電話</label><input id="emPhone" inputmode="tel"><button class="big primary" style="width:100%" onclick="joinEvent()">申請加入</button><p id="joinMsg" class="muted"></p></div>
+</section>
+
+<section id="page-create" class="hidden">
+ <div class="card"><h2>建立活動</h2><p class="muted">逐步引導：基本資料 → 檢查點 → 邀請 → 確認</p><label>活動名稱</label><input id="eventName" value="九龍城城市尋寶跑"><label>集合地點</label><input id="eventPlace" placeholder="集合地點"><label>開始時間</label><input id="eventStart" type="datetime-local"><label>結束時間</label><input id="eventEnd" type="datetime-local"><button class="big primary" style="width:100%" onclick="createEvent()">儲存活動草稿</button><p id="createMsg" class="muted"></p></div>
+ <div class="card"><h3>檢查點</h3><div id="hostCheckpoints"></div><p class="muted">正式版由主辦者點按地圖加入和拖動微調；此試行版先使用示範檢查點驗證流程。</p></div>
+</section>
+
+<section id="page-race" class="hidden">
+ <div class="card"><div class="row"><div><div class="muted">已用時間</div><div class="timer" id="timer">00:00</div></div><div style="text-align:right"><div class="muted">完成進度</div><div class="timer" id="progress">0/3</div></div></div></div>
+ <div class="card"><h3>檢查點地圖</h3><iframe class="map" title="OpenStreetMap" src="https://www.openstreetmap.org/export/embed.html?bbox=114.175%2C22.320%2C114.195%2C22.335&layer=mapnik"></iframe><p class="muted">© OpenStreetMap contributors</p></div>
+ <div class="card"><h3>檢查點清單</h3><div id="checkpointList"></div></div>
+ <div class="card"><h3>掃描檢查點</h3><video id="camera" playsinline></video><p id="scanMsg" class="muted">掃描時才會要求相機和 GPS 權限。</p><label>或輸入備用數字碼</label><input id="manualCode" inputmode="numeric" placeholder="例如 123456"><button class="big secondary" style="width:100%" onclick="submitCode(document.getElementById('manualCode').value)">提交備用碼</button></div>
+ <div class="scanbar"><button class="green" onclick="startScan()">掃描檢查點</button></div>
+ <button class="big danger" style="width:100%" onclick="withdraw()">退出比賽並安全報到</button>
+</section>
+
+<section id="page-host" class="hidden">
+ <div class="card"><h2>主辦者審核</h2><p class="muted">批准參加者、處理待審核掃碼、確認開始和延長比賽。</p><div class="grid"><button class="big primary" onclick="hostAction('start')">確認開始</button><button class="big secondary" onclick="hostAction('extend')">延長 15 分鐘</button></div><p id="hostMsg" class="muted"></p></div>
+ <div class="card"><h3>參加申請</h3><div id="pendingMembers"><p class="muted">接上後台後顯示。</p></div></div>
+ <div class="card"><h3>待審核掃碼</h3><div id="pendingReviews"><p class="muted">超過 100 米或沒有 GPS 的紀錄會在這裏出現。</p></div></div>
+</section>
+
+<section id="page-results" class="hidden">
+ <div class="card"><h2>成績</h2><p class="muted">比賽結束後先公布暫定排名，主辦者審核後公布正式排名。排名只顯示完成者。</p><table><thead><tr><th>名次</th><th>姓名</th><th>完成時間</th><th>檢查點</th></tr></thead><tbody id="ranking"><tr><td colspan="4" class="muted">尚未有完成者</td></tr></tbody></table></div>
+</section>
+
+<section id="page-me" class="hidden">
+ <div class="card"><h2>我的</h2><p class="muted">個人資料和緊急聯絡人只供主辦者和指定工作人員查看。</p><div class="notice">網站版只在掃描 QR Code 時取得一次 GPS，不會全程追蹤位置。</div></div>
+</section>
+</main>
+<nav>
+<button data-page="home" class="active" onclick="showPage('home')">主頁</button>
+<button data-page="race" onclick="showPage('race')">活動</button>
+<button data-page="results" onclick="showPage('results')">成績</button>
+<button data-page="me" onclick="showPage('me')">我的</button>
+</nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app-backend.js"></script>
+<script>
+const checkpoints=[
+ {id:'cp1',name:'檢查點 1',code:'123456',lat:22.3282,lon:114.1865,desc:'示範位置'},
+ {id:'cp2',name:'檢查點 2',code:'234567',lat:22.3265,lon:114.1900,desc:'示範位置'},
+ {id:'cp3',name:'起點／終點',code:'345678',lat:22.3300,lon:114.1840,desc:'集齊後返回'}
+];
+let state=JSON.parse(localStorage.getItem('fr-state')||'{"done":{},"startedAt":null}');
+function save(){localStorage.setItem('fr-state',JSON.stringify(state))}
+function showPage(id){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));document.getElementById('page-'+id).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo(0,0)}
+function render(){
+ const done=Object.keys(state.done).length;document.getElementById('progress').textContent=done+'/'+checkpoints.length;
+ document.getElementById('checkpointList').innerHTML=checkpoints.map(cp=>`<div class="cp"><div><strong>${cp.name}</strong><div class="muted">${cp.desc}</div></div><span class="${state.done[cp.id]?'done':''}">${state.done[cp.id]?'已完成':'未完成'}</span></div>`).join('');
+ document.getElementById('hostCheckpoints').innerHTML=checkpoints.map(cp=>`<div class="cp"><div><strong>${cp.name}</strong><div class="muted">${cp.lat}, ${cp.lon}</div></div><span class="badge">備用碼 ${cp.code}</span></div>`).join('');
+}
+setInterval(()=>{if(!state.startedAt)return;let s=Math.floor((Date.now()-state.startedAt)/1000);document.getElementById('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},500);
+async function joinEvent(){const code=document.getElementById('invite').value.trim();if(!code){document.getElementById('joinMsg').textContent='請先輸入邀請碼。';return}try{if(await frJoinEventBackend())return}catch(e){document.getElementById('joinMsg').textContent=e.message;return}document.getElementById('joinMsg').textContent='示範模式：申請已記錄，等待主辦者批准。';state.startedAt=state.startedAt||Date.now();save();setTimeout(()=>showPage('race'),700)}
+function createEvent(){document.getElementById('createMsg').textContent='活動草稿已儲存在此裝置。接上 Supabase 後會同步到後台。';document.getElementById('nextEvent').innerHTML=document.getElementById('eventName').value+'<br>'+(document.getElementById('eventPlace').value||'地點待確認')}
+function distanceM(a,b,c,d){const R=6371000,p=Math.PI/180;const x=(d-b)*p*Math.cos((a+c)/2*p),y=(c-a)*p;return Math.sqrt(x*x+y*y)*R}
+async function submitCode(raw){
+ const code=String(raw||'').trim();const cp=checkpoints.find(x=>x.code===code||x.id===code);
+ const msg=document.getElementById('scanMsg');if(!cp){msg.textContent='找不到這個檢查點，請檢查 QR Code 或備用碼。';return}
+ msg.textContent='正在取得掃描位置…';
+ const finish=(pos)=>{
+   let note='已完成 '+cp.name;
+   if(pos){const d=Math.round(distanceM(pos.coords.latitude,pos.coords.longitude,cp.lat,cp.lon));note+=`，距離檢查點約 ${d} 米`;if(d>100)note+='，超過 100 米，標示待主辦者審核';}
+   else note+='，未能取得 GPS，標示待主辦者審核';
+   state.done[cp.id]={at:new Date().toISOString(),note};save();render();msg.textContent=note;
+   if(Object.keys(state.done).length===checkpoints.length)msg.textContent+='。全部檢查點已完成，請返回起點確認完成。';
+ };
+ if(navigator.geolocation)navigator.geolocation.getCurrentPosition(finish,()=>finish(null),{enableHighAccuracy:true,timeout:10000,maximumAge:0});else finish(null);
+}
+async function startScan(){
+ const video=document.getElementById('camera'),msg=document.getElementById('scanMsg');
+ if(!('BarcodeDetector' in window)){msg.textContent='此瀏覽器未支援直接掃碼，請輸入檢查點旁的備用數字碼。';return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});video.srcObject=stream;video.style.display='block';await video.play();
+  const detector=new BarcodeDetector({formats:['qr_code']});msg.textContent='請把 QR Code 放在鏡頭前。';
+  const tick=async()=>{const codes=await detector.detect(video);if(codes.length){stream.getTracks().forEach(t=>t.stop());video.style.display='none';submitCode(codes[0].rawValue)}else requestAnimationFrame(tick)};tick();
+ }catch(e){msg.textContent='未能開啟相機，請允許相機權限，或輸入備用數字碼。'}
+}
+function withdraw(){if(confirm('確定退出比賽並完成安全報到？'))alert('已記錄安全退出。正式版會即時通知主辦者。')}
+render();
+</script>
+</body>
+</html>
