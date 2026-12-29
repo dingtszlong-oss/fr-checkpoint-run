@@ -9,7 +9,7 @@
 <style>
 :root{--blue:#123c69;--sky:#e8f2fb;--green:#159947;--red:#d64545;--ink:#17212b;--muted:#667085;--line:#d9e2ec}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;color:var(--ink);background:#f4f7fa}
-header{background:var(--blue);color:white;padding:18px 20px 14px;position:sticky;top:0;z-index:5}
+header{background:var(--blue);color:white;padding:18px 20px 14px;position:sticky;top:0;z-index:1000}
 header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.85;font-size:13px}
 main{max-width:760px;margin:auto;padding:16px 16px 96px}.card{background:white;border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 14px;box-shadow:0 2px 10px #123c6910}
 .hero{background:linear-gradient(135deg,#123c69,#1976b8);color:white}.hero h2{margin:0 0 6px;font-size:26px}.hero p{margin:0;opacity:.9}
@@ -19,7 +19,7 @@ button,input,select,textarea{font:inherit}input,select,textarea{width:100%;paddi
 label{font-weight:650;font-size:14px}.muted{color:var(--muted);font-size:14px;line-height:1.55}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .badge{display:inline-block;padding:4px 9px;border-radius:99px;background:var(--sky);color:var(--blue);font-size:12px;font-weight:700}.done{color:var(--green);font-weight:800}.warn{color:#b54708;font-weight:700}
 .cp{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.cp:last-child{border:0}
-nav{position:fixed;left:0;right:0;bottom:0;background:white;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:6}
+nav{position:fixed;left:0;right:0;bottom:0;background:white;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:1000}
 nav button{border:0;background:white;padding:12px 4px 14px;color:var(--muted);font-weight:700}nav button.active{color:var(--blue)}
 .scanbar{position:sticky;bottom:72px;margin-top:14px}.scanbar button{width:100%;padding:18px;border:0;border-radius:16px;font-size:20px;font-weight:800}
 video{width:100%;border-radius:14px;background:#111;display:none}.hidden{display:none!important}.timer{font-size:38px;font-weight:850;letter-spacing:.02em}
@@ -46,11 +46,11 @@ video{width:100%;border-radius:14px;background:#111;display:none}.hidden{display
  <div class="card"><h2>建立活動</h2><p class="muted">先登入或登記主辦者帳戶，再建立活動和檢查點。</p>
  <label>主辦者姓名</label><input id="hostName"><label>主辦者電話</label><input id="hostPhone" inputmode="tel"><label>密碼</label><input id="hostPassword" type="password" placeholder="最少 6 個字元">
  <label>活動名稱</label><input id="eventName" value="九龍城城市尋寶跑"><label>集合地點</label><input id="eventPlace" placeholder="集合地點"><label>開始時間</label><input id="eventStart" type="datetime-local"><label>結束時間</label><input id="eventEnd" type="datetime-local">
- <button class="big primary" style="width:100%" onclick="createEvent()">建立活動並開放申請</button><p id="createMsg" class="muted"></p></div>
+ <button id="createEventBtn" class="big primary" style="width:100%" onclick="createEvent()">建立活動並開放申請</button><p id="createMsg" class="notice">尚未建立活動。填好主辦者姓名、電話和密碼後，按上方按鈕。</p></div>
  <div class="card"><h3>加入檢查點</h3><p class="muted">點按地圖選擇位置，標記可拖動微調。起點／終點也請加為一個檢查點。</p><div id="hostMap" class="map"></div>
  <label>檢查點名稱</label><input id="cpName" placeholder="例如 檢查點 1"><label>位置說明</label><input id="cpNote" placeholder="例如 公園入口旁"><label>照片網址（可選）</label><input id="cpPhoto" placeholder="https://...">
  <div class="grid"><div><label>緯度</label><input id="cpLat" inputmode="decimal"></div><div><label>經度</label><input id="cpLon" inputmode="decimal"></div></div>
- <button class="big secondary" style="width:100%" onclick="addCheckpoint()">加入檢查點</button><p id="cpMsg" class="muted"></p><div id="hostCheckpoints"></div>
+ <button id="addCpBtn" class="big secondary" style="width:100%" onclick="addCheckpoint()">加入檢查點</button><p id="cpMsg" class="notice">請先建立活動，成功後才可加入檢查點。</p><div id="hostCheckpoints"></div>
  <div class="grid"><button class="big primary" onclick="downloadAllQrPdf()">下載全部 QR PDF</button><button class="big secondary" onclick="loadHostCheckpoints()">重新載入檢查點</button></div></div>
 </section>
 
@@ -74,7 +74,7 @@ video{width:100%;border-radius:14px;background:#111;display:none}.hidden{display
 </section>
 
 <section id="page-me" class="hidden">
- <div class="card"><h2>我的</h2><p class="muted">個人資料和緊急聯絡人只供主辦者和指定工作人員查看。</p><div class="notice">網站版只在掃描 QR Code 時取得一次 GPS，不會全程追蹤位置。</div></div>
+ <div class="card"><h2>我的</h2><p class="muted">個人資料和緊急聯絡人只供主辦者和指定工作人員查看。</p><div class="notice">網站版只在掃描 QR Code 時取得一次 GPS，不會全程追蹤位置。</div><p id="accountMsg" class="muted">尚未登入。</p><button class="big secondary" style="width:100%" onclick="frLogout()">登出／切換帳戶</button></div>
 </section>
 </main>
 <nav>
@@ -106,7 +106,7 @@ function render(){
 }
 setInterval(()=>{if(!state.startedAt)return;let s=Math.floor((Date.now()-state.startedAt)/1000);document.getElementById('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},500);
 async function joinEvent(){const code=document.getElementById('invite').value.trim();if(!code){document.getElementById('joinMsg').textContent='請先輸入邀請碼。';return}try{if(await frJoinEventBackend())return}catch(e){document.getElementById('joinMsg').textContent=e.message;return}document.getElementById('joinMsg').textContent='示範模式：申請已記錄，等待主辦者批准。';state.startedAt=state.startedAt||Date.now();save();setTimeout(()=>showPage('race'),700)}
-async function createEvent(){try{await frCreateEventBackend()}catch(e){document.getElementById('createMsg').textContent=e.message}}
+async function createEvent(){const b=document.getElementById('createEventBtn'),m=document.getElementById('createMsg');b.disabled=true;b.textContent='正在建立活動…';m.textContent='正在連接後台，請稍等。';try{await frCreateEventBackend()}catch(e){m.textContent='建立失敗：'+(e.message||e)}finally{b.disabled=false;b.textContent='建立活動並開放申請'}}
 function distanceM(a,b,c,d){const R=6371000,p=Math.PI/180;const x=(d-b)*p*Math.cos((a+c)/2*p),y=(c-a)*p;return Math.sqrt(x*x+y*y)*R}
 async function submitCode(raw){
  const code=String(raw||'').trim();const cp=checkpoints.find(x=>x.code===code||x.id===code);
@@ -137,7 +137,7 @@ async function startScan(){
 }
 async function withdraw(){if(confirm('確定退出比賽並完成安全報到？')){try{await frWithdrawBackend();alert('已記錄安全退出並通知主辦者後台。')}catch(e){alert(e.message)}}}
 async function emergency(){try{await frEmergencyBackend();alert('緊急求助已送到主辦者後台。危急時請同時致電 999。')}catch(e){alert(e.message+' 危急時請致電 999。')}}
-render();frRestoreSession();
+window.addEventListener('error',e=>{const m=document.getElementById('createMsg');if(m&&!document.getElementById('page-create').classList.contains('hidden'))m.textContent='程式錯誤：'+e.message});render();frRestoreSession();
 </script>
 </body>
 </html>

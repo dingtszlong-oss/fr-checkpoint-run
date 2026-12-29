@@ -9,6 +9,7 @@
 
   const phoneEmail = phone => String(phone||'').replace(/\D/g,'') + '@fr-checkpoint.local';
   const msg = (id,text)=>{ const el=document.getElementById(id); if(el) el.textContent=text; };
+  const withTimeout=(promise,label)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+'逾時，請檢查網絡後再試。')),20000))]);
 
   window.frSignInOrRegister = async function(){
     if(!window.frSupabase) return {demo:true};
@@ -96,10 +97,10 @@
   async function ensureProfile(name,phone,password,emName='未填',emPhone='未填'){
     if(!window.frSupabase) throw new Error('後台未連接。');
     if(!phone||password.length<6) throw new Error('請填電話號碼和最少 6 個字元密碼。');
-    let {data,error}=await window.frSupabase.auth.signInWithPassword({email:phoneEmail(phone),password});
-    if(error){const r=await window.frSupabase.auth.signUp({email:phoneEmail(phone),password});if(r.error)throw r.error;data=r.data;if(!data.session)throw new Error('帳戶已建立但未能登入，請再試。')}
+    msg('createMsg','正在登入或建立主辦者帳戶…');let {data,error}=await withTimeout(window.frSupabase.auth.signInWithPassword({email:phoneEmail(phone),password}),'登入');
+    if(error){const r=await withTimeout(window.frSupabase.auth.signUp({email:phoneEmail(phone),password}),'建立帳戶');if(r.error)throw r.error;data=r.data;if(!data.session)throw new Error('帳戶已建立但未能登入，請再試。')}
     const user=data.user||(await window.frSupabase.auth.getUser()).data.user;
-    const {error:pe}=await window.frSupabase.from('profiles').upsert({id:user.id,display_name:name||'參加者',phone,emergency_name:emName||'未填',emergency_phone:emPhone||'未填'});
+    msg('createMsg','帳戶已登入，正在儲存主辦者資料…');const {error:pe}=await withTimeout(window.frSupabase.from('profiles').upsert({id:user.id,display_name:name||'參加者',phone,emergency_name:emName||'未填',emergency_phone:emPhone||'未填'}),'儲存資料');
     if(pe)throw pe; return user;
   }
 
@@ -108,12 +109,12 @@
     const start=document.getElementById('eventStart').value,end=document.getElementById('eventEnd').value;
     if(!start||!end||new Date(end)<=new Date(start))throw new Error('請填正確開始和結束時間。');
     const invite='FR-'+rand(6);
-    const {data,error}=await window.frSupabase.from('events').insert({host_id:user.id,name:document.getElementById('eventName').value.trim(),meeting_place:document.getElementById('eventPlace').value.trim()||'待確認',scheduled_start_at:new Date(start).toISOString(),scheduled_end_at:new Date(end).toISOString(),status:'open',invite_code:invite}).select().single();
+    msg('createMsg','正在建立活動…');const {data,error}=await withTimeout(window.frSupabase.from('events').insert({host_id:user.id,name:document.getElementById('eventName').value.trim(),meeting_place:document.getElementById('eventPlace').value.trim()||'待確認',scheduled_start_at:new Date(start).toISOString(),scheduled_end_at:new Date(end).toISOString(),status:'open',invite_code:invite}).select().single(),'建立活動');
     if(error)throw error;window.frCurrentEvent=data;
     await window.frSupabase.from('event_members').insert({event_id:data.id,user_id:user.id,role:'host',approval_status:'approved'});
     msg('createMsg',`活動已建立並開放申請。邀請碼：${invite}。請在下方加入檢查點。`);
     document.getElementById('nextEvent').innerHTML=esc(data.name)+'<br>'+esc(data.meeting_place);
-    initHostMap();await loadHostCheckpoints();
+    msg('cpMsg','活動已建立，現在可以加入檢查點。');initHostMap();await loadHostCheckpoints();document.getElementById('cpName').scrollIntoView({behavior:'smooth',block:'center'});
   };
 
   window.initHostMap=function(){
@@ -130,7 +131,7 @@
     const lat=parseFloat(document.getElementById('cpLat').value),lon=parseFloat(document.getElementById('cpLon').value);
     if(!document.getElementById('cpName').value.trim()||Number.isNaN(lat)||Number.isNaN(lon))throw new Error('請填檢查點名稱，並點按地圖選擇位置。');
     const {error}=await window.frSupabase.from('checkpoints').insert({event_id:window.frCurrentEvent.id,name:document.getElementById('cpName').value.trim(),latitude:lat,longitude:lon,location_note:document.getElementById('cpNote').value.trim(),photo_url:document.getElementById('cpPhoto').value.trim()||null,qr_token:token(),backup_code:rand(6)});
-    if(error)throw error;msg('cpMsg','檢查點已加入。');await loadHostCheckpoints();await loadRaceData();
+    if(error)throw error;msg('cpMsg','檢查點已加入：'+document.getElementById('cpName').value.trim());await loadHostCheckpoints();await loadRaceData();
   };
   // Wrap addCheckpoint errors into UI
   const rawAdd=window.addCheckpoint;window.addCheckpoint=async()=>{try{await rawAdd()}catch(e){msg('cpMsg',e.message)}};
@@ -215,9 +216,11 @@
 
   window.frRestoreSession=async function(){
     if(!window.frSupabase)return;
-    const {data:{user}}=await window.frSupabase.auth.getUser();if(!user)return;
+    const {data:{user}}=await window.frSupabase.auth.getUser();if(!user)return;msg('accountMsg','已登入。需要切換主辦者／參加者時可登出。');
     const {data:members}=await window.frSupabase.from('event_members').select('*,events(*)').eq('user_id',user.id).order('event_id',{ascending:false}).limit(1);
     if(members?.[0]?.events){window.frCurrentEvent=members[0].events;await loadRaceData();await loadHostCheckpoints();}
   };
 
+  window.frLogout=async function(){if(window.frSupabase)await window.frSupabase.auth.signOut();window.frCurrentEvent=null;msg('accountMsg','已登出，可以用另一個電話號碼登入或建立活動。');showPage('home')};
 })();
+
